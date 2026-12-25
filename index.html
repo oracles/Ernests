@@ -5,15 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Мальчик писает</title>
 <style>
-  body { font-family: sans-serif; background: #bfe3ff; margin: 0; text-align: center; }
-  h1 { margin: 10px 0 0; }
-  canvas { background: #e8f6ff; border: 3px solid #444; margin-top: 8px; max-width: 98%; }
-  .panel { margin: 10px; }
-  .panel label { margin: 0 14px; font-size: 18px; }
-  input[type=range] { width: 200px; vertical-align: middle; }
-  button { font-size: 20px; padding: 8px 24px; cursor: pointer; }
-  #info { font-size: 20px; margin: 6px; }
-  .credit { margin-top: 8px; font-size: 15px; }
+  :root { color-scheme: light; }
+  body { margin: 0; padding: 10px 12px 22px; text-align: center; color: #293821; font-family: "Courier New", monospace; font-weight: 700; background: #87c9ff; }
+  h1 { margin: 8px 0 6px; color: #fff3b0; font-size: clamp(24px, 5vw, 40px); letter-spacing: 2px; text-shadow: 3px 3px #60422c, 5px 5px #3a2b20; }
+  #info { width: min(880px, 96vw); box-sizing: border-box; margin: 8px auto; padding: 9px 12px; color: #f7f0d7; background: #42382d; border: 4px solid #6f5637; box-shadow: 0 5px #2c261f; font-size: clamp(14px, 2.7vw, 20px); }
+  canvas { display: block; width: min(900px, 96vw); height: auto; margin: 12px auto; border: 8px solid #4b3424; background: #83caff; box-shadow: 0 7px #30241b; image-rendering: pixelated; }
+  .panel { width: min(880px, 96vw); box-sizing: border-box; margin: 14px auto; padding: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; background: #9a6a3b; border: 6px solid #563a25; box-shadow: 0 6px #30241b; }
+  .panel label { margin: 0; padding: 8px 10px; color: #f8edc4; background: #67482d; border: 3px solid #3c2b1d; font-size: 16px; }
+  input[type=range] { width: 150px; vertical-align: middle; accent-color: #77c447; }
+  button { padding: 9px 24px; color: #fff6cf; background: #579b3e; border: 4px solid #315a2b; box-shadow: inset 0 4px #8bd460, 0 4px #2d281c; font: bold 20px "Courier New", monospace; cursor: pointer; }
+  button:hover { background: #6caf4a; }
+  button:active { transform: translateY(3px); box-shadow: inset 0 3px #8bd460, 0 1px #2d281c; }
+  .credit { flex-basis: 100%; margin-top: 2px; color: #fff0bc; font-size: 14px; }
+  @media (max-width: 620px) { .panel { gap: 7px; padding: 8px; } .panel label { width: 100%; } input[type=range] { width: min(150px, 40vw); } }
 </style>
 </head>
 <body>
@@ -100,29 +104,55 @@ function step(now) {
   requestAnimationFrame(step);
 }
 
+function drawCloud(x, y, scale) {
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x + scale, y, scale * 3, scale);
+  ctx.fillRect(x, y + scale, scale * 5, scale);
+  ctx.fillRect(x + scale, y + scale * 2, scale * 3, scale);
+  ctx.fillStyle = '#d7efff';
+  ctx.fillRect(x + scale * 3, y + scale, scale, scale);
+}
+
 function drawBoy() {
-  ctx.fillStyle = '#f2c9a0';
-  ctx.beginPath(); ctx.arc(BOY_X - 20, GROUND - 120, 22, 0, 7); ctx.fill();   // ??????
-  ctx.fillRect(BOY_X - 35, GROUND - 98, 30, 50);                              // ????
-  ctx.fillStyle = '#3a6ea5';
-  ctx.fillRect(BOY_X - 35, GROUND - 60, 30, 40);                              // ?????
-  ctx.fillStyle = '#f2c9a0';
-  ctx.fillRect(BOY_X - 5, GROUND - 72, 18, 5);                                // �?????� ???????
+  const x = BOY_X - 44, y = GROUND;
+  // Square boots and blue trousers
+  ctx.fillStyle = '#342a21'; ctx.fillRect(x + 4, y - 18, 19, 18); ctx.fillRect(x + 27, y - 18, 19, 18);
+  ctx.fillStyle = '#315fbd'; ctx.fillRect(x + 7, y - 42, 16, 26); ctx.fillRect(x + 28, y - 42, 16, 26);
+  // Teal shirt and block arms
+  ctx.fillStyle = '#2c9a91'; ctx.fillRect(x + 6, y - 76, 39, 38);
+  ctx.fillStyle = '#21756f'; ctx.fillRect(x + 6, y - 76, 7, 38);
+  ctx.fillStyle = '#dca978'; ctx.fillRect(x + 40, y - 72, 18, 12);
+  ctx.fillRect(x + 49, y - 66, 10, 9);
+  // Square face, hair, eyes
+  ctx.fillStyle = '#dca978'; ctx.fillRect(x + 8, y - 116, 37, 37);
+  ctx.fillStyle = '#493326'; ctx.fillRect(x + 6, y - 120, 41, 13); ctx.fillRect(x + 6, y - 110, 8, 13);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 30, y - 103, 8, 7);
+  ctx.fillStyle = '#27221d'; ctx.fillRect(x + 34, y - 102, 4, 5);
+  ctx.fillStyle = '#a86045'; ctx.fillRect(x + 30, y - 89, 11, 4);
+  // Pixel highlights and outline
+  ctx.fillStyle = '#f1c493'; ctx.fillRect(x + 13, y - 108, 5, 5);
+  ctx.strokeStyle = '#35271d'; ctx.lineWidth = 3; ctx.strokeRect(x + 6, y - 120, 41, 82);
 }
 
 function drawToilet() {
-  const x = toilet.x, w = toilet.w;
-  ctx.fillStyle = '#fff';
-  ctx.strokeStyle = '#555';
-  ctx.lineWidth = 3;
-  ctx.fillRect(x, GROUND - 55, w, 55);                  // ????
-  ctx.strokeRect(x, GROUND - 55, w, 55);
-  ctx.fillRect(x + w - 20, GROUND - 100, 20, 45);       // ?????
-  ctx.strokeRect(x + w - 20, GROUND - 100, 20, 45);
-  ctx.fillStyle = '#9cd3ff';
-  ctx.fillRect(x + 6, GROUND - 52, w - 30, 8);          // ????
+  const x = toilet.x, w = toilet.w, y = GROUND;
+  // Tank block
+  ctx.fillStyle = '#d6e5ec'; ctx.fillRect(x + w - 24, y - 99, 24, 44);
+  ctx.fillStyle = '#f7ffff'; ctx.fillRect(x + w - 24, y - 99, 17, 44);
+  ctx.fillStyle = '#a9bec8'; ctx.fillRect(x + w - 8, y - 95, 8, 40);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(x + w - 18, y - 91, 8, 5);
+  ctx.strokeStyle = '#50616a'; ctx.lineWidth = 3; ctx.strokeRect(x + w - 24, y - 99, 24, 44);
+  // Bowl and square pedestal
+  ctx.fillStyle = '#b7cbd3'; ctx.fillRect(x + 7, y - 53, w - 10, 53);
+  ctx.fillStyle = '#f6ffff'; ctx.fillRect(x + 7, y - 53, w - 20, 45);
+  ctx.fillStyle = '#d1e2e8'; ctx.fillRect(x + w - 14, y - 53, 7, 45);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y - 59, w - 14, 11);
+  ctx.fillStyle = '#a9d8f2'; ctx.fillRect(x + 8, y - 55, w - 29, 5);
+  ctx.strokeStyle = '#50616a'; ctx.lineWidth = 3;
+  ctx.strokeRect(x + 7, y - 53, w - 10, 53); ctx.strokeRect(x, y - 59, w - 14, 11);
+  // Block shadow beneath the object
+  ctx.fillStyle = 'rgba(42,54,39,.2)'; ctx.fillRect(x + 8, y - 2, w - 4, 5);
 }
-
 function drawAim() {
   // ?????? ????????? ???????????
   const a = angleEl.value * Math.PI / 180;
@@ -137,19 +167,33 @@ function drawAim() {
 
 function draw() {
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#7cc46b';
-  ctx.fillRect(0, GROUND, W, H - GROUND);               // ?????
+  ctx.imageSmoothingEnabled = false;
+  // Bright sky with block clouds and a square sun
+  ctx.fillStyle = '#83caff'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffe27a'; ctx.fillRect(745, 48, 62, 62);
+  ctx.fillStyle = '#fff2a3'; ctx.fillRect(755, 58, 42, 42);
+  drawCloud(165, 54, 18); drawCloud(430, 100, 14); drawCloud(690, 170, 12);
+  // Layered grass and dirt blocks
+  ctx.fillStyle = '#754b2d'; ctx.fillRect(0, GROUND, W, H - GROUND);
+  ctx.fillStyle = '#62ad42'; ctx.fillRect(0, GROUND, W, 18);
+  ctx.fillStyle = '#83cf4d'; ctx.fillRect(0, GROUND, W, 7);
+  const tile = 34;
+  for (let tx = 0; tx < W; tx += tile) {
+    ctx.fillStyle = ((tx / tile) % 2 === 0) ? '#6d452b' : '#7b5030';
+    ctx.fillRect(tx, GROUND + 18, tile, H - GROUND - 18);
+    ctx.fillStyle = '#4f3727'; ctx.fillRect(tx + 16, GROUND + 28, 4, 4);
+    ctx.fillStyle = '#9b6739'; ctx.fillRect(tx + 5, GROUND + 43, 5, 4);
+    ctx.fillStyle = '#4b8c37'; ctx.fillRect(tx, GROUND + 14, tile, 4);
+  }
   drawToilet();
   drawBoy();
   if (!running) drawAim();
-  ctx.strokeStyle = '#f5d90a';
-  ctx.lineWidth = 4;
-  ctx.lineCap = 'round';
+  // Chunky golden trail
+  ctx.strokeStyle = '#ffe15c'; ctx.lineWidth = 6; ctx.lineCap = 'square';
   ctx.beginPath();
   drops.forEach((d, i) => i ? ctx.lineTo(d.x, d.y) : ctx.moveTo(d.x, d.y));
   ctx.stroke();
 }
-
 document.getElementById('fire').onclick = launch;
 newToilet();
 draw();
