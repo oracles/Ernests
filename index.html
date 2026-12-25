@@ -38,7 +38,8 @@ const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 const W = cv.width, H = cv.height, GROUND = H - 60;
 const TOWER_TOP = GROUND - 170;
-const BOY_X = 130, BOY_Y = TOWER_TOP - 64;
+const BOY_X = 130;
+const MINER_X = 225, SHOT_X = MINER_X + 47, SHOT_Y = GROUND - 54;
 const G = 420;                             // ?????????? (????????/?^2)
 
 let score = 0;
@@ -144,8 +145,8 @@ function launch() {
 }
 
 function pos(t, a, v) {
-  return { x: BOY_X + v * Math.cos(a) * t,
-           y: BOY_Y - v * Math.sin(a) * t + 0.5 * G * t * t };
+  return { x: SHOT_X + v * Math.cos(a) * t,
+           y: SHOT_Y - v * Math.sin(a) * t + 0.5 * G * t * t };
 }
 
 function step(now) {
@@ -185,7 +186,7 @@ function step(now) {
   // ????? ?? ?????
   if (p.y >= GROUND) {
     stopPssss();
-    msg.textContent = 'Мимо! Пролетел на ' + Math.round(p.x - BOY_X) + ' пикселей.';
+    msg.textContent = 'Мимо! Пролетел на ' + Math.round(p.x - SHOT_X) + ' пикселей.';
     drops.push({ x: p.x, y: GROUND });
     running = false;
     draw();
@@ -243,7 +244,7 @@ function drawTower() {
 }
 
 function drawMiner() {
-  const x = 225, y = GROUND;
+  const x = MINER_X, y = GROUND;
   // Original blocky miner figure beside the tower.
   ctx.fillStyle = '#30251f'; ctx.fillRect(x + 5, y - 18, 17, 18); ctx.fillRect(x + 25, y - 18, 17, 18);
   ctx.fillStyle = '#29599b'; ctx.fillRect(x + 7, y - 39, 15, 23); ctx.fillRect(x + 25, y - 39, 15, 23);
@@ -319,8 +320,8 @@ function drawAim() {
   ctx.strokeStyle = 'rgba(0,0,0,0.25)';
   ctx.setLineDash([6, 6]);
   ctx.beginPath();
-  ctx.moveTo(BOY_X, BOY_Y);
-  ctx.lineTo(BOY_X + 60 * Math.cos(a), BOY_Y - 60 * Math.sin(a));
+  ctx.moveTo(SHOT_X, SHOT_Y);
+  ctx.lineTo(SHOT_X + 60 * Math.cos(a), SHOT_Y - 60 * Math.sin(a));
   ctx.stroke();
   ctx.setLineDash([]);
 }
