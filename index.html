@@ -37,7 +37,8 @@
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 const W = cv.width, H = cv.height, GROUND = H - 60;
-const BOY_X = 110, BOY_Y = GROUND - 70;   // ?????, ?????? ???? ?????
+const TOWER_TOP = GROUND - 170;
+const BOY_X = 130, BOY_Y = TOWER_TOP - 64;
 const G = 420;                             // ?????????? (????????/?^2)
 
 let score = 0;
@@ -209,8 +210,51 @@ function drawCloud(x, y, scale) {
 
 function drawBoy() {
   if (heroImage.complete && heroImage.naturalWidth) {
-    ctx.drawImage(heroImage, BOY_X - 40, GROUND - 124, 80, 120);
+    ctx.drawImage(heroImage, BOY_X - 40, TOWER_TOP - 120, 80, 120);
   }
+}
+
+function drawTower() {
+  const left = 42, right = 218, top = TOWER_TOP, block = 32;
+  for (let y = top; y < GROUND; y += block) {
+    for (let x = left; x < right; x += block) {
+      const shade = ((x / block + y / block) % 3 === 0) ? '#777b80' : '#686d73';
+      ctx.fillStyle = shade; ctx.fillRect(x, y, block - 2, Math.min(block - 2, GROUND - y));
+      ctx.fillStyle = '#858a90'; ctx.fillRect(x + 3, y + 3, 10, 4);
+      ctx.fillStyle = '#4d5359'; ctx.fillRect(x + 17, y + 18, 8, 5);
+      ctx.strokeStyle = '#41474c'; ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, block - 2, Math.min(block - 2, GROUND - y));
+    }
+  }
+  // Wide battlements and a gold-trimmed judge platform.
+  ctx.fillStyle = '#4b5056'; ctx.fillRect(left - 8, top - 8, right - left + 16, 13);
+  ctx.fillStyle = '#92979c'; ctx.fillRect(left - 8, top - 8, right - left + 16, 5);
+  for (let x = left - 4; x < right; x += 44) {
+    ctx.fillStyle = '#5a6066'; ctx.fillRect(x, top - 20, 23, 12);
+    ctx.fillStyle = '#92979c'; ctx.fillRect(x, top - 20, 23, 4);
+  }
+  ctx.fillStyle = '#5c351e'; ctx.fillRect(BOY_X - 38, top - 10, 76, 8);
+  ctx.fillStyle = '#e8b44d'; ctx.fillRect(BOY_X - 38, top - 3, 76, 3);
+  // A tiny pixel gavel marks the hero as the judge.
+  ctx.fillStyle = '#704322'; ctx.fillRect(BOY_X + 40, top - 83, 7, 24);
+  ctx.fillRect(BOY_X + 33, top - 88, 21, 9);
+  ctx.fillStyle = '#d7a64b'; ctx.fillRect(BOY_X + 33, top - 88, 5, 9);
+  ctx.fillRect(BOY_X + 49, top - 88, 5, 9);
+}
+
+function drawMiner() {
+  const x = 225, y = GROUND;
+  // Original blocky miner figure beside the tower.
+  ctx.fillStyle = '#30251f'; ctx.fillRect(x + 5, y - 18, 17, 18); ctx.fillRect(x + 25, y - 18, 17, 18);
+  ctx.fillStyle = '#29599b'; ctx.fillRect(x + 7, y - 39, 15, 23); ctx.fillRect(x + 25, y - 39, 15, 23);
+  ctx.fillStyle = '#21a5a1'; ctx.fillRect(x + 8, y - 70, 32, 32);
+  ctx.fillStyle = '#16817f'; ctx.fillRect(x + 8, y - 70, 6, 32);
+  ctx.fillStyle = '#d9a579'; ctx.fillRect(x + 1, y - 66, 8, 23); ctx.fillRect(x + 39, y - 66, 8, 23);
+  ctx.fillStyle = '#d9a579'; ctx.fillRect(x + 9, y - 99, 30, 29);
+  ctx.fillStyle = '#5a3826'; ctx.fillRect(x + 7, y - 103, 34, 9); ctx.fillRect(x + 7, y - 96, 7, 10);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 16, y - 89, 5, 5); ctx.fillRect(x + 28, y - 89, 5, 5);
+  ctx.fillStyle = '#293342'; ctx.fillRect(x + 18, y - 88, 2, 3); ctx.fillRect(x + 30, y - 88, 2, 3);
+  ctx.strokeStyle = '#30251f'; ctx.lineWidth = 2; ctx.strokeRect(x + 7, y - 103, 34, 66);
 }
 
 function drawToilet() {
@@ -301,6 +345,8 @@ function draw() {
     ctx.fillStyle = '#9b6739'; ctx.fillRect(tx + 5, GROUND + 43, 5, 4);
     ctx.fillStyle = '#4b8c37'; ctx.fillRect(tx, GROUND + 14, tile, 4);
   }
+  drawTower();
+  drawMiner();
   if (score >= BOSS_SCORE && !bossDefeated) drawDragonToilet();
   else drawToilet();
   drawBoy();
