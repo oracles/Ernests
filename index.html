@@ -57,6 +57,76 @@ const powerEl = document.getElementById('power');
 angleEl.oninput = () => { av.textContent = angleEl.value; draw(); };
 powerEl.oninput = () => { pv.textContent = powerEl.value; draw(); };
 
+let audioContext = null;
+let hissSource = null;
+let hissGain = null;
+
+function getAudioContext() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+  if (!audioContext) audioContext = new AudioContextClass();
+  if (audioContext.state === 'suspended') audioContext.resume();
+  return audioContext;
+}
+
+function makeNoiseBuffer(audio, seconds) {
+  const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * seconds), audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  return buffer;
+}
+
+function startPssss() {
+  const audio = getAudioContext();
+  if (!audio || hissSource) return;
+  hissSource = audio.createBufferSource();
+  hissSource.buffer = makeNoiseBuffer(audio, 1);
+  hissSource.loop = true;
+  const high = audio.createBiquadFilter();
+  high.type = 'highpass'; high.frequency.value = 650;
+  const soft = audio.createBiquadFilter();
+  soft.type = 'lowpass'; soft.frequency.value = 3600;
+  hissGain = audio.createGain();
+  hissGain.gain.setValueAtTime(0.0001, audio.currentTime);
+  hissGain.gain.exponentialRampToValueAtTime(0.045, audio.currentTime + 0.08);
+  hissSource.connect(high).connect(soft).connect(hissGain).connect(audio.destination);
+  hissSource.onended = () => { hissSource = null; hissGain = null; };
+  hissSource.start();
+}
+
+function stopPssss() {
+  if (!hissSource || !hissGain) return;
+  const now = audioContext.currentTime;
+  hissGain.gain.cancelScheduledValues(now);
+  hissGain.gain.setTargetAtTime(0.0001, now, 0.06);
+  hissSource.stop(now + 0.25);
+}
+
+function playPluh() {
+  const audio = getAudioContext();
+  if (!audio) return;
+  const now = audio.currentTime;
+  const thump = audio.createOscillator();
+  const thumpGain = audio.createGain();
+  thump.type = 'sine';
+  thump.frequency.setValueAtTime(185, now);
+  thump.frequency.exponentialRampToValueAtTime(58, now + 0.16);
+  thumpGain.gain.setValueAtTime(0.18, now);
+  thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+  thump.connect(thumpGain).connect(audio.destination);
+  thump.start(now); thump.stop(now + 0.21);
+
+  const splash = audio.createBufferSource();
+  const filter = audio.createBiquadFilter();
+  const splashGain = audio.createGain();
+  splash.buffer = makeNoiseBuffer(audio, 0.1);
+  filter.type = 'lowpass'; filter.frequency.value = 950;
+  splashGain.gain.setValueAtTime(0.11, now);
+  splashGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+  splash.connect(filter).connect(splashGain).connect(audio.destination);
+  splash.start(now); splash.stop(now + 0.12);
+}
+
 function newToilet() {
   toilet.x = 350 + Math.random() * 450;
 }
@@ -68,6 +138,7 @@ function launch() {
   running = true;
   t0 = performance.now();
   msg.textContent = score >= BOSS_SCORE && !bossDefeated ? 'Атака на эндер-босса!' : 'Полетел...';
+  startPssss();
   requestAnimationFrame(step);
 }
 
@@ -86,6 +157,8 @@ function step(now) {
   const rimY = GROUND - 55;
   if (!hit && p.y >= rimY && p.x >= toilet.x && p.x <= toilet.x + toilet.w) {
     hit = true;
+    stopPssss();
+    playPluh();
     const bossWasActive = score >= BOSS_SCORE && !bossDefeated;
     score++;
     document.getElementById('score').textContent = score;
@@ -110,6 +183,7 @@ function step(now) {
 
   // ????? ?? ?????
   if (p.y >= GROUND) {
+    stopPssss();
     msg.textContent = 'Мимо! Пролетел на ' + Math.round(p.x - BOY_X) + ' пикселей.';
     drops.push({ x: p.x, y: GROUND });
     running = false;
