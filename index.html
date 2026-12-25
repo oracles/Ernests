@@ -22,7 +22,7 @@
 </head>
 <body>
 <h1>Мальчик писает</h1>
-<div id="info">Счёт: <b id="score">0</b> · Эндер-унитаз: <b id="bossHp">5</b>/5 · <span id="msg">Попади в дракона!</span></div>
+<div id="info">Счёт: <b id="score">0</b> · <span id="bossStatus" hidden>Эндер-босс: <b id="bossHp">5</b>/5 · </span><span id="msg">Попади в туалет!</span></div>
 <canvas id="c" width="900" height="450"></canvas>
 <div class="panel">
   <label>Угол: <b id="av">45</b>°
@@ -44,8 +44,13 @@ let score = 0;
 let toilet = { x: 600, w: 70 };
 let bossHp = 5;
 let bossDefeated = false;
+const BOSS_SCORE = 10;
 let drops = [];       // ????? ??????? ?????
 let t0 = 0, running = false, hit = false;
+
+const heroImage = new Image();
+heroImage.src = 'assets/hero-ernest.png';
+heroImage.onload = draw;
 
 const angleEl = document.getElementById('angle');
 const powerEl = document.getElementById('power');
@@ -58,16 +63,11 @@ function newToilet() {
 
 function launch() {
   if (running) return;
-  if (bossDefeated) {
-    bossHp = 5;
-    bossDefeated = false;
-    document.getElementById('bossHp').textContent = bossHp;
-  }
   drops = [];
   hit = false;
   running = true;
   t0 = performance.now();
-  msg.textContent = 'Полетел...';
+  msg.textContent = score >= BOSS_SCORE && !bossDefeated ? 'Атака на эндер-босса!' : 'Полетел...';
   requestAnimationFrame(step);
 }
 
@@ -82,19 +82,29 @@ function step(now) {
   const v = powerEl.value * 6;            // ????????? -> ????????
   const p = pos(t, a, v);
 
-  // The Ender Toilet Dragon is the boss target.
+  // First score points on the regular toilet, then fight the Ender boss.
   const rimY = GROUND - 55;
   if (!hit && p.y >= rimY && p.x >= toilet.x && p.x <= toilet.x + toilet.w) {
     hit = true;
+    const bossWasActive = score >= BOSS_SCORE && !bossDefeated;
     score++;
     document.getElementById('score').textContent = score;
-    bossHp--;
-    document.getElementById('bossHp').textContent = bossHp;
-    bossDefeated = bossHp <= 0;
-    msg.textContent = bossDefeated ? 'Победа! Эндер-унитаз побеждён!' : 'Попадание! У босса осталось ' + bossHp + ' HP.';
+    if (bossWasActive) {
+      bossHp--;
+      document.getElementById('bossHp').textContent = bossHp;
+      bossDefeated = bossHp <= 0;
+    }
+    document.getElementById('bossStatus').hidden = score < BOSS_SCORE;
+    if (bossDefeated) msg.textContent = 'Победа! Эндер-унитаз побеждён!';
+    else if (bossWasActive) msg.textContent = 'Попадание! У босса осталось ' + bossHp + ' HP.';
+    else if (score === BOSS_SCORE) msg.textContent = '10 очков! Появился эндер-дракон-босс!';
+    else msg.textContent = 'Попал в туалет! Ещё ' + (BOSS_SCORE - score) + ' до босса.';
     drops.push(p);
     draw();
-    setTimeout(() => { drops = []; running = false; draw(); }, 900);
+    setTimeout(() => {
+      if (!bossWasActive || bossDefeated) newToilet();
+      drops = []; running = false; draw();
+    }, 900);
     return;
   }
 
@@ -124,27 +134,30 @@ function drawCloud(x, y, scale) {
 }
 
 function drawBoy() {
-  const x = BOY_X - 44, y = GROUND;
-  // Square boots and blue trousers
-  ctx.fillStyle = '#342a21'; ctx.fillRect(x + 4, y - 18, 19, 18); ctx.fillRect(x + 27, y - 18, 19, 18);
-  ctx.fillStyle = '#315fbd'; ctx.fillRect(x + 7, y - 42, 16, 26); ctx.fillRect(x + 28, y - 42, 16, 26);
-  // Teal shirt and block arms
-  ctx.fillStyle = '#2c9a91'; ctx.fillRect(x + 6, y - 76, 39, 38);
-  ctx.fillStyle = '#21756f'; ctx.fillRect(x + 6, y - 76, 7, 38);
-  ctx.fillStyle = '#dca978'; ctx.fillRect(x + 40, y - 72, 18, 12);
-  ctx.fillRect(x + 49, y - 66, 10, 9);
-  // Square face, hair, eyes
-  ctx.fillStyle = '#dca978'; ctx.fillRect(x + 8, y - 116, 37, 37);
-  ctx.fillStyle = '#493326'; ctx.fillRect(x + 6, y - 120, 41, 13); ctx.fillRect(x + 6, y - 110, 8, 13);
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 30, y - 103, 8, 7);
-  ctx.fillStyle = '#27221d'; ctx.fillRect(x + 34, y - 102, 4, 5);
-  ctx.fillStyle = '#a86045'; ctx.fillRect(x + 30, y - 89, 11, 4);
-  // Pixel highlights and outline
-  ctx.fillStyle = '#f1c493'; ctx.fillRect(x + 13, y - 108, 5, 5);
-  ctx.strokeStyle = '#35271d'; ctx.lineWidth = 3; ctx.strokeRect(x + 6, y - 120, 41, 82);
+  if (heroImage.complete && heroImage.naturalWidth) {
+    ctx.drawImage(heroImage, BOY_X - 40, GROUND - 124, 80, 120);
+  }
 }
 
 function drawToilet() {
+  const x = toilet.x, w = toilet.w, y = GROUND;
+  // Classic white toilet target for the first ten points.
+  ctx.fillStyle = '#d6e5ec'; ctx.fillRect(x + w - 24, y - 99, 24, 44);
+  ctx.fillStyle = '#f7ffff'; ctx.fillRect(x + w - 24, y - 99, 17, 44);
+  ctx.fillStyle = '#a9bec8'; ctx.fillRect(x + w - 8, y - 95, 8, 40);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(x + w - 18, y - 91, 8, 5);
+  ctx.strokeStyle = '#50616a'; ctx.lineWidth = 3; ctx.strokeRect(x + w - 24, y - 99, 24, 44);
+  ctx.fillStyle = '#b7cbd3'; ctx.fillRect(x + 7, y - 53, w - 10, 53);
+  ctx.fillStyle = '#f6ffff'; ctx.fillRect(x + 7, y - 53, w - 20, 45);
+  ctx.fillStyle = '#d1e2e8'; ctx.fillRect(x + w - 14, y - 53, 7, 45);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y - 59, w - 14, 11);
+  ctx.fillStyle = '#a9d8f2'; ctx.fillRect(x + 8, y - 55, w - 29, 5);
+  ctx.strokeStyle = '#50616a'; ctx.lineWidth = 3;
+  ctx.strokeRect(x + 7, y - 53, w - 10, 53); ctx.strokeRect(x, y - 59, w - 14, 11);
+  ctx.fillStyle = 'rgba(42,54,39,.2)'; ctx.fillRect(x + 8, y - 2, w - 4, 5);
+}
+
+function drawDragonToilet() {
   const x = toilet.x, w = toilet.w, y = GROUND;
   // Pixel wings behind the dragon-shaped toilet.
   ctx.fillStyle = '#21142d';
@@ -214,7 +227,8 @@ function draw() {
     ctx.fillStyle = '#9b6739'; ctx.fillRect(tx + 5, GROUND + 43, 5, 4);
     ctx.fillStyle = '#4b8c37'; ctx.fillRect(tx, GROUND + 14, tile, 4);
   }
-  drawToilet();
+  if (score >= BOSS_SCORE && !bossDefeated) drawDragonToilet();
+  else drawToilet();
   drawBoy();
   if (!running) drawAim();
   // Chunky golden trail
