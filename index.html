@@ -22,7 +22,7 @@
 </head>
 <body>
 <h1>Мальчик писает</h1>
-<div id="info">Счёт: <b id="score">0</b> · <span id="msg">Попади в туалет!</span></div>
+<div id="info">Счёт: <b id="score">0</b> · Эндер-унитаз: <b id="bossHp">5</b>/5 · <span id="msg">Попади в дракона!</span></div>
 <canvas id="c" width="900" height="450"></canvas>
 <div class="panel">
   <label>Угол: <b id="av">45</b>°
@@ -42,6 +42,8 @@ const G = 420;                             // ?????????? (????????/?^2)
 
 let score = 0;
 let toilet = { x: 600, w: 70 };
+let bossHp = 5;
+let bossDefeated = false;
 let drops = [];       // ????? ??????? ?????
 let t0 = 0, running = false, hit = false;
 
@@ -56,6 +58,11 @@ function newToilet() {
 
 function launch() {
   if (running) return;
+  if (bossDefeated) {
+    bossHp = 5;
+    bossDefeated = false;
+    document.getElementById('bossHp').textContent = bossHp;
+  }
   drops = [];
   hit = false;
   running = true;
@@ -75,16 +82,19 @@ function step(now) {
   const v = powerEl.value * 6;            // ????????? -> ????????
   const p = pos(t, a, v);
 
-  // ?????????: ????? ?? ?????? ???? ???????, ?????? ??? ??????
+  // The Ender Toilet Dragon is the boss target.
   const rimY = GROUND - 55;
   if (!hit && p.y >= rimY && p.x >= toilet.x && p.x <= toilet.x + toilet.w) {
     hit = true;
     score++;
     document.getElementById('score').textContent = score;
-    msg.textContent = 'Попал! Отличный бросок.';
+    bossHp--;
+    document.getElementById('bossHp').textContent = bossHp;
+    bossDefeated = bossHp <= 0;
+    msg.textContent = bossDefeated ? 'Победа! Эндер-унитаз побеждён!' : 'Попадание! У босса осталось ' + bossHp + ' HP.';
     drops.push(p);
     draw();
-    setTimeout(() => { newToilet(); drops = []; running = false; draw(); }, 900);
+    setTimeout(() => { drops = []; running = false; draw(); }, 900);
     return;
   }
 
@@ -136,21 +146,40 @@ function drawBoy() {
 
 function drawToilet() {
   const x = toilet.x, w = toilet.w, y = GROUND;
-  // Tank block
-  ctx.fillStyle = '#d6e5ec'; ctx.fillRect(x + w - 24, y - 99, 24, 44);
-  ctx.fillStyle = '#f7ffff'; ctx.fillRect(x + w - 24, y - 99, 17, 44);
-  ctx.fillStyle = '#a9bec8'; ctx.fillRect(x + w - 8, y - 95, 8, 40);
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(x + w - 18, y - 91, 8, 5);
-  ctx.strokeStyle = '#50616a'; ctx.lineWidth = 3; ctx.strokeRect(x + w - 24, y - 99, 24, 44);
-  // Bowl and square pedestal
-  ctx.fillStyle = '#b7cbd3'; ctx.fillRect(x + 7, y - 53, w - 10, 53);
-  ctx.fillStyle = '#f6ffff'; ctx.fillRect(x + 7, y - 53, w - 20, 45);
-  ctx.fillStyle = '#d1e2e8'; ctx.fillRect(x + w - 14, y - 53, 7, 45);
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y - 59, w - 14, 11);
-  ctx.fillStyle = '#a9d8f2'; ctx.fillRect(x + 8, y - 55, w - 29, 5);
-  ctx.strokeStyle = '#50616a'; ctx.lineWidth = 3;
-  ctx.strokeRect(x + 7, y - 53, w - 10, 53); ctx.strokeRect(x, y - 59, w - 14, 11);
-  // Block shadow beneath the object
+  // Pixel wings behind the dragon-shaped toilet.
+  ctx.fillStyle = '#21142d';
+  ctx.fillRect(x - 44, y - 90, 18, 12); ctx.fillRect(x - 36, y - 105, 13, 17);
+  ctx.fillRect(x - 28, y - 116, 12, 24); ctx.fillRect(x - 16, y - 103, 14, 20);
+  ctx.fillRect(x + 59, y - 90, 18, 12); ctx.fillRect(x + 65, y - 105, 13, 17);
+  ctx.fillRect(x + 70, y - 116, 12, 24); ctx.fillRect(x + 54, y - 103, 14, 20);
+  ctx.fillStyle = '#55256d';
+  ctx.fillRect(x - 28, y - 93, 18, 12); ctx.fillRect(x - 16, y - 106, 20, 15);
+  ctx.fillRect(x + 52, y - 93, 18, 12); ctx.fillRect(x + 38, y - 106, 20, 15);
+  // Dragon neck and dark tank.
+  ctx.fillStyle = '#321c42'; ctx.fillRect(x + 38, y - 105, 35, 54);
+  ctx.fillStyle = '#55256d'; ctx.fillRect(x + 42, y - 101, 25, 46);
+  // Horns and blocky dragon head.
+  ctx.fillStyle = '#21142d';
+  ctx.fillRect(x + 36, y - 118, 8, 15); ctx.fillRect(x + 32, y - 122, 8, 8);
+  ctx.fillRect(x + 61, y - 118, 8, 15); ctx.fillRect(x + 65, y - 122, 8, 8);
+  ctx.fillStyle = '#402052'; ctx.fillRect(x + 38, y - 115, 32, 29);
+  ctx.fillStyle = '#a53fd1'; ctx.fillRect(x + 42, y - 108, 8, 7); ctx.fillRect(x + 58, y - 108, 8, 7);
+  ctx.fillStyle = '#f3a5ff'; ctx.fillRect(x + 45, y - 108, 3, 3); ctx.fillRect(x + 61, y - 108, 3, 3);
+  ctx.fillStyle = '#21142d'; ctx.fillRect(x + 48, y - 94, 15, 5);
+  // Bowl body is the dragon's armored belly.
+  ctx.fillStyle = '#321c42'; ctx.fillRect(x + 5, y - 59, w - 10, 59);
+  ctx.fillStyle = '#55256d'; ctx.fillRect(x + 10, y - 55, w - 20, 48);
+  ctx.fillStyle = '#754091'; ctx.fillRect(x + 16, y - 46, w - 32, 28);
+  ctx.fillStyle = '#24152f'; ctx.fillRect(x + 23, y - 42, 4, 6); ctx.fillRect(x + 39, y - 42, 4, 6);
+  ctx.fillRect(x + 31, y - 30, 4, 6);
+  // Purple rim and pedestal.
+  ctx.fillStyle = '#21142d'; ctx.fillRect(x, y - 63, w - 10, 12);
+  ctx.fillStyle = '#8b54a5'; ctx.fillRect(x + 4, y - 61, w - 18, 5);
+  ctx.fillStyle = '#402052'; ctx.fillRect(x + 15, y - 12, 42, 12);
+  // Dragon tail curling out to the left.
+  ctx.fillStyle = '#321c42'; ctx.fillRect(x - 13, y - 25, 18, 9); ctx.fillRect(x - 23, y - 32, 13, 9);
+  ctx.fillStyle = '#a53fd1'; ctx.fillRect(x - 27, y - 36, 8, 8);
+  // Block shadow beneath the boss.
   ctx.fillStyle = 'rgba(42,54,39,.2)'; ctx.fillRect(x + 8, y - 2, w - 4, 5);
 }
 function drawAim() {
