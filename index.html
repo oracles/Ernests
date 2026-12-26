@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="ru">
-<head>
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Мальчик писает</title>
+<title>Мальчик писает: Новый год!</title>
 <meta name="claude:search" content="A pixel-style browser arcade game in Russian. The player sets angle and power to shoot a stream into a toilet target, then fights a dragon toilet boss within a one-minute countdown shown on a tower clock.">
 <style>
   :root { color-scheme: light; }
-  body { margin: 0; padding: 10px 12px 22px; text-align: center; color: #293821; font-family: "Courier New", monospace; font-weight: 700; background: #87c9ff; }
+  body { margin: 0; padding: 10px 12px 22px; text-align: center; color: #293821; font-family: "Courier New", monospace; font-weight: 700; background: linear-gradient(#112b58, #5b93b6); }
   h1 { margin: 8px 0 6px; color: #fff3b0; font-size: clamp(24px, 5vw, 40px); letter-spacing: 2px; text-shadow: 3px 3px #60422c, 5px 5px #3a2b20; }
   #info { width: min(880px, 96vw); box-sizing: border-box; margin: 8px auto; padding: 9px 12px; color: #f7f0d7; background: #42382d; border: 4px solid #6f5637; box-shadow: 0 5px #2c261f; font-size: clamp(14px, 2.7vw, 20px); }
   canvas { display: block; width: min(900px, 96vw); height: auto; margin: 12px auto; border: 8px solid #4b3424; background: #83caff; box-shadow: 0 7px #30241b; image-rendering: pixelated; }
@@ -22,7 +22,7 @@
 </style>
 </head>
 <body>
-<h1>Мальчик писает</h1>
+<h1>🎄 Мальчик писает: Новый год! ❄️</h1>
 <div id="info">Счёт: <b id="score">0</b> · <span id="bossStatus" hidden>Эндер-босс: <b id="bossHp">5</b>/5 · </span><span id="msg">Попади в туалет!</span></div>
 <canvas id="c" width="900" height="450"></canvas>
 <div class="panel">
@@ -58,9 +58,9 @@ let timeLimit = PRE_BOSS_TIME_LIMIT;
 let timeLeft = PRE_BOSS_TIME_LIMIT;
 let gameOver = false;
 let nextShotTimer = 0;
-const rain = Array.from({ length: 180 }, () => ({
+const rain = Array.from({ length: 130 }, () => ({
   x: Math.random() * W, y: Math.random() * GROUND,
-  speed: 420 + Math.random() * 220
+  speed: 25 + Math.random() * 55
 }));
 let lastFrame = 0;
 
@@ -286,11 +286,44 @@ function drawClock() {
 }
 
 function drawRain() {
-  ctx.strokeStyle = 'rgba(160,205,255,0.7)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (const d of rain) { ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3, d.y + 13); }
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  for (const d of rain) {
+    ctx.fillRect(Math.round(d.x), Math.round(d.y), 4, 4);
+    ctx.fillRect(Math.round(d.x)+1, Math.round(d.y)-2, 2, 8);
+  }
+}
+function drawTree(x, y, size) {
+  ctx.fillStyle = '#65452c'; ctx.fillRect(x-5, y-size*0.3, 10, size*0.3);
+  for (let i=0;i<3;i++) {
+    const width=size*(0.43-i*0.09), top=y-size*(0.45+i*0.2);
+    ctx.fillStyle = i%2 ? '#176b54' : '#0b5948';
+    ctx.beginPath(); ctx.moveTo(x,top); ctx.lineTo(x-width,y-size*(0.16+i*0.18));
+    ctx.lineTo(x+width,y-size*(0.16+i*0.18)); ctx.fill();
+  }
+  const lights=['#ffe680','#ff5c69','#82e9ff'];
+  for(let i=0;i<9;i++) {
+    const yy=y-size*(0.28+(i%3)*0.17), xx=x+((i*17)%39-19)*size/95;
+    ctx.fillStyle=lights[i%3]; ctx.fillRect(xx,yy,5,5);
+  }
+  ctx.fillStyle='#ffe784'; ctx.fillRect(x-4,y-size*0.85,8,8);
+}
+function drawFestiveDecor() {
+  // Garland across the sky.
+  ctx.strokeStyle='#f8d77d'; ctx.lineWidth=3; ctx.beginPath();
+  for(let x=0;x<=W;x+=8) { const y=18+Math.sin(x/100)*12; x===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
   ctx.stroke();
+  for(let x=25;x<W;x+=48) {
+    ctx.fillStyle=['#ff6464','#ffe57d','#73e9fa','#a6ff9b'][Math.floor(x/48)%4];
+    ctx.fillRect(x,18+Math.sin(x/100)*12,9,12);
+  }
+  drawTree(835,GROUND,132);
+  drawTree(342,GROUND,86);
+  // Snowdrifts on the ground.
+  ctx.fillStyle='#e6f7ff';
+  for(let x=0;x<W;x+=48) { ctx.beginPath();ctx.ellipse(x,GROUND+4,37,11,0,0,Math.PI*2);ctx.fill(); }
+  // Snow cap on the clock tower.
+  ctx.fillRect(32,TOWER_TOP-24,194,7);
+  drawRain();
 }
 
 function tick(now) {
@@ -298,7 +331,7 @@ function tick(now) {
   lastFrame = now;
   for (const d of rain) {
     d.y += d.speed * dt;
-    d.x -= d.speed * 0.23 * dt;
+    d.x -= d.speed * 0.18 * dt;
     if (d.y > GROUND - 13) { d.y = -13; d.x = Math.random() * (W + 100); }
   }
   updateTime();
@@ -436,21 +469,21 @@ function draw() {
   ctx.clearRect(0, 0, W, H);
   ctx.imageSmoothingEnabled = false;
   // Bright sky with block clouds and a square sun
-  ctx.fillStyle = gameOver ? '#7fa6c4' : '#83caff'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = gameOver ? '#354967' : '#285b88'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#ffe27a'; ctx.fillRect(745, 48, 62, 62);
   ctx.fillStyle = '#fff2a3'; ctx.fillRect(755, 58, 42, 42);
   drawCloud(165, 54, 18); drawCloud(430, 100, 14); drawCloud(690, 170, 12);
   // Layered grass and dirt blocks
   ctx.fillStyle = '#754b2d'; ctx.fillRect(0, GROUND, W, H - GROUND);
-  ctx.fillStyle = '#62ad42'; ctx.fillRect(0, GROUND, W, 18);
-  ctx.fillStyle = '#83cf4d'; ctx.fillRect(0, GROUND, W, 7);
+  ctx.fillStyle = '#d5eef9'; ctx.fillRect(0, GROUND, W, 18);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, GROUND, W, 7);
   const tile = 34;
   for (let tx = 0; tx < W; tx += tile) {
     ctx.fillStyle = ((tx / tile) % 2 === 0) ? '#6d452b' : '#7b5030';
     ctx.fillRect(tx, GROUND + 18, tile, H - GROUND - 18);
     ctx.fillStyle = '#4f3727'; ctx.fillRect(tx + 16, GROUND + 28, 4, 4);
     ctx.fillStyle = '#9b6739'; ctx.fillRect(tx + 5, GROUND + 43, 5, 4);
-    ctx.fillStyle = '#4b8c37'; ctx.fillRect(tx, GROUND + 14, tile, 4);
+    ctx.fillStyle = '#d4eafa'; ctx.fillRect(tx, GROUND + 14, tile, 4);
   }
   drawTower();
   drawClock();
@@ -458,6 +491,7 @@ function draw() {
   if (score >= BOSS_SCORE && !bossDefeated) drawDragonToilet();
   else drawToilet();
   drawBoy();
+  drawFestiveDecor();
   if (!running) drawAim();
   // Chunky golden trail
   ctx.strokeStyle = '#ffe15c'; ctx.lineWidth = 6; ctx.lineCap = 'square';
