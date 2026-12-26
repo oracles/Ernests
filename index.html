@@ -47,6 +47,8 @@ let score = 0;
 let toilet = { x: 600, w: 70 };
 let bossHp = 5;
 let bossDefeated = false;
+let world = 'winter';
+let portalOpen = false;
 const BOSS_SCORE = 10;
 let drops = [];       // ????? ??????? ?????
 let t0 = 0, running = false, hit = false;
@@ -147,7 +149,18 @@ function newToilet() {
   toilet.x = 350 + Math.random() * 450;
 }
 
+function enterDesert() {
+  world = 'desert'; portalOpen = false; bossDefeated = false;
+  score = 0; bossHp = 5; gameOver = false; running = false;
+  deadline = 0; timeLimit = PRE_BOSS_TIME_LIMIT; timeLeft = timeLimit;
+  document.getElementById('score').textContent = '0';
+  document.getElementById('bossStatus').hidden = true;
+  document.getElementById('fire').textContent = 'Пуск';
+  msg.textContent = '🏜️ Мир Пустыня! Попадай в оазисный туалет!';
+  newToilet(); draw();
+}
 function launch() {
+  if (portalOpen) { enterDesert(); return; }
   if (gameOver) { restart(); return; }
   if (running) return;
   if (!deadline) deadline = performance.now() + timeLimit * 1000;
@@ -180,7 +193,7 @@ function step(now) {
     hit = true;
     stopPssss();
     playPluh();
-    const bossWasActive = score >= BOSS_SCORE && !bossDefeated;
+    const bossWasActive = world === 'winter' && score >= BOSS_SCORE && !bossDefeated;
     score++;
     document.getElementById('score').textContent = score;
     if (bossWasActive) {
@@ -188,16 +201,16 @@ function step(now) {
       document.getElementById('bossHp').textContent = bossHp;
       bossDefeated = bossHp <= 0;
     }
-    document.getElementById('bossStatus').hidden = score < BOSS_SCORE;
-    if (bossDefeated) msg.textContent = 'Победа! Эндер-унитаз побеждён!';
+    document.getElementById('bossStatus').hidden = world !== 'winter' || score < BOSS_SCORE;
+    if (bossDefeated) { portalOpen = true; msg.textContent = 'Победа! Портал открыт! Нажми «В портал»!'; document.getElementById('fire').textContent = 'В портал 🌀'; }
     else if (bossWasActive) msg.textContent = 'Попадание! У босса осталось ' + bossHp + ' HP.';
-    else if (score === BOSS_SCORE) {
+    else if (world === 'winter' && score === BOSS_SCORE) {
       timeLimit = BOSS_TIME_LIMIT;
       deadline = performance.now() + timeLimit * 1000;
       timeLeft = timeLimit;
       msg.textContent = '10 очков! Появился эндер-дракон-босс! У тебя 1 минута!';
     }
-    else msg.textContent = 'Попал в туалет! Ещё ' + (BOSS_SCORE - score) + ' до босса.';
+    else msg.textContent = world === 'desert' ? 'Попадание в пустыне! Очки: ' + score : 'Попал в туалет! Ещё ' + (BOSS_SCORE - score) + ' до босса.';
     drops.push(p);
     draw();
     nextShotTimer = setTimeout(() => {
@@ -225,7 +238,7 @@ function step(now) {
 }
 
 function updateTime() {
-  if (!deadline || gameOver || bossDefeated) return;
+  if (!deadline || gameOver || bossDefeated || portalOpen) return;
   timeLeft = Math.max(0, (deadline - performance.now()) / 1000);
   if (timeLeft <= 0) endGame();
 }
@@ -242,7 +255,7 @@ function endGame() {
 
 function restart() {
   clearTimeout(nextShotTimer);
-  score = 0; bossHp = 5; bossDefeated = false;
+  score = 0; bossHp = 5; bossDefeated = false; portalOpen = false; world = 'winter';
   drops = []; running = false; hit = false; gameOver = false;
   deadline = 0; timeLimit = PRE_BOSS_TIME_LIMIT; timeLeft = PRE_BOSS_TIME_LIMIT;
   document.getElementById('score').textContent = score;
@@ -465,9 +478,44 @@ function drawAim() {
   ctx.setLineDash([]);
 }
 
+function drawPortal() {
+  const x=665, y=GROUND-93;
+  ctx.save(); ctx.shadowColor='#b56dff'; ctx.shadowBlur=25;
+  ctx.fillStyle='#231239'; ctx.fillRect(x-47,y-18,94,119);
+  ctx.fillStyle='#7b3ae5'; ctx.fillRect(x-37,y-9,74,105);
+  ctx.fillStyle='#28d5f5'; ctx.fillRect(x-28,y+1,56,85);
+  ctx.fillStyle='#5d2bb5';
+  for(let i=0;i<6;i++) ctx.fillRect(x-23+(i*13)%40,y+7+i*12,17,6);
+  ctx.restore();
+  ctx.fillStyle='#ffffff';ctx.font='bold 18px monospace';ctx.textAlign='center';
+  ctx.fillText('ПУСТЫНЯ',x,y-28);
+}
+function drawDesert() {
+  ctx.fillStyle='#6ac5ec';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#ffe27b';ctx.fillRect(735,43,72,72);
+  ctx.fillStyle='#edbd66';ctx.fillRect(0,GROUND-65,W,125);
+  ctx.fillStyle='#f8d58c';
+  for(let x=0;x<W;x+=170){ctx.beginPath();ctx.ellipse(x+60,GROUND-28,110,38,0,Math.PI,0);ctx.fill();}
+  ctx.fillStyle='#d69d50';ctx.fillRect(0,GROUND+20,W,40);
+  for(const x of [310,845]) {
+    ctx.fillStyle='#277c50';ctx.fillRect(x,GROUND-90,14,90);
+    ctx.fillRect(x-18,GROUND-75,18,12);ctx.fillRect(x-18,GROUND-75,10,32);
+    ctx.fillRect(x+14,GROUND-58,19,12);ctx.fillRect(x+25,GROUND-82,9,35);
+  }
+  ctx.fillStyle='#fff5ca';ctx.font='bold 23px monospace';ctx.textAlign='center';
+  ctx.fillText('МИР 2: ПУСТЫНЯ',W/2,42);
+}
 function draw() {
   ctx.clearRect(0, 0, W, H);
   ctx.imageSmoothingEnabled = false;
+  if (world === 'desert') {
+    drawDesert(); drawTower(); drawClock(); drawMiner(); drawToilet(); drawBoy();
+    if (!running) drawAim();
+    ctx.strokeStyle='#ffe15c';ctx.lineWidth=6;ctx.beginPath();
+    drops.forEach((d,i)=>i?ctx.lineTo(d.x,d.y):ctx.moveTo(d.x,d.y));ctx.stroke();
+    if(gameOver){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='bold 70px monospace';ctx.textAlign='center';ctx.fillText('GAME OVER',W/2,H/2);}
+    return;
+  }
   // Bright sky with block clouds and a square sun
   ctx.fillStyle = gameOver ? '#354967' : '#285b88'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#ffe27a'; ctx.fillRect(745, 48, 62, 62);
@@ -492,6 +540,7 @@ function draw() {
   else drawToilet();
   drawBoy();
   drawFestiveDecor();
+  if (portalOpen) drawPortal();
   if (!running) drawAim();
   // Chunky golden trail
   ctx.strokeStyle = '#ffe15c'; ctx.lineWidth = 6; ctx.lineCap = 'square';
