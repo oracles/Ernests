@@ -38,7 +38,7 @@
 </div>
 <h1>🎄 Мальчик писает: Новый год! ❄️</h1>
 <div id="info">Счёт: <b id="score">0</b> · <span id="bossStatus" hidden>Эндер-босс: <b id="bossHp">5</b>/5 · </span><span id="msg">Попади в туалет!</span></div>
-<canvas id="c" width="900" height="450"></canvas>
+<canvas id="c" width="900" height="450" title="Нажмите на солнце, чтобы сразу перейти ко второму уровню"></canvas>
 <div class="panel">
   <label>Угол: <b id="av">45</b>°
     <input id="angle" type="range" min="0" max="89" value="45"></label>
@@ -586,6 +586,13 @@ function draw() {
 }
 document.getElementById('startGame').addEventListener('click', () => { document.getElementById('splash').hidden = true; });
 document.getElementById('fire').onclick = launch;
+cv.addEventListener('click', event => {
+  if (world !== 'winter') return;
+  const rect = cv.getBoundingClientRect();
+  const x = (event.clientX - rect.left - cv.clientLeft) * W / cv.clientWidth;
+  const y = (event.clientY - rect.top - cv.clientTop) * H / cv.clientHeight;
+  if (Math.hypot(x - 776, y - 79) <= 42) enterDesert();
+});
 newToilet();
 draw();
 requestAnimationFrame(tick);
