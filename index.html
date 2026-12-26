@@ -51,9 +51,11 @@ const BOSS_SCORE = 10;
 let drops = [];       // ????? ??????? ?????
 let t0 = 0, running = false, hit = false;
 
-const TIME_LIMIT = 60;          // секунд
+const PRE_BOSS_TIME_LIMIT = 300;
+const BOSS_TIME_LIMIT = 60;
 let deadline = 0;               // 0 — отсчёт ещё не начался
-let timeLeft = TIME_LIMIT;
+let timeLimit = PRE_BOSS_TIME_LIMIT;
+let timeLeft = PRE_BOSS_TIME_LIMIT;
 let gameOver = false;
 let nextShotTimer = 0;
 const rain = Array.from({ length: 180 }, () => ({
@@ -148,7 +150,7 @@ function newToilet() {
 function launch() {
   if (gameOver) { restart(); return; }
   if (running) return;
-  if (!deadline) deadline = performance.now() + TIME_LIMIT * 1000;
+  if (!deadline) deadline = performance.now() + timeLimit * 1000;
   drops = [];
   hit = false;
   running = true;
@@ -189,7 +191,12 @@ function step(now) {
     document.getElementById('bossStatus').hidden = score < BOSS_SCORE;
     if (bossDefeated) msg.textContent = 'Победа! Эндер-унитаз побеждён!';
     else if (bossWasActive) msg.textContent = 'Попадание! У босса осталось ' + bossHp + ' HP.';
-    else if (score === BOSS_SCORE) msg.textContent = '10 очков! Появился эндер-дракон-босс!';
+    else if (score === BOSS_SCORE) {
+      timeLimit = BOSS_TIME_LIMIT;
+      deadline = performance.now() + timeLimit * 1000;
+      timeLeft = timeLimit;
+      msg.textContent = '10 очков! Появился эндер-дракон-босс! У тебя 1 минута!';
+    }
     else msg.textContent = 'Попал в туалет! Ещё ' + (BOSS_SCORE - score) + ' до босса.';
     drops.push(p);
     draw();
@@ -237,7 +244,7 @@ function restart() {
   clearTimeout(nextShotTimer);
   score = 0; bossHp = 5; bossDefeated = false;
   drops = []; running = false; hit = false; gameOver = false;
-  deadline = 0; timeLeft = TIME_LIMIT;
+  deadline = 0; timeLimit = PRE_BOSS_TIME_LIMIT; timeLeft = PRE_BOSS_TIME_LIMIT;
   document.getElementById('score').textContent = score;
   document.getElementById('bossHp').textContent = bossHp;
   document.getElementById('bossStatus').hidden = true;
@@ -264,7 +271,7 @@ function drawClock() {
     ctx.stroke();
   }
   // Стрелка идёт против часовой, по мере того как тает время.
-  const a = timeLeft / TIME_LIMIT * Math.PI * 2;
+  const a = timeLeft / timeLimit * Math.PI * 2;
   ctx.strokeStyle = color; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(cx, cy);
   ctx.lineTo(cx + Math.sin(a) * (r - 11), cy - Math.cos(a) * (r - 11));
@@ -272,7 +279,9 @@ function drawClock() {
   ctx.fillStyle = color;
   ctx.font = 'bold 20px "Courier New", monospace';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(sec === 60 ? '1:00' : '0:' + String(sec).padStart(2, '0'), cx, cy + 19);
+  const minutes = Math.floor(sec / 60);
+  const seconds = sec % 60;
+  ctx.fillText(minutes + ':' + String(seconds).padStart(2, '0'), cx, cy + 19);
   ctx.restore();
 }
 
