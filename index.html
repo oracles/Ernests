@@ -532,6 +532,18 @@ function draw() {
   }
   // Bright sky with block clouds and a square sun
   ctx.fillStyle = gameOver ? '#354967' : '#285b88'; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(776, 79);
+  ctx.globalAlpha = 0.72;
+  ctx.fillStyle = '#ffd77a';
+  for (let angle = 0; angle < 360; angle += 45) {
+    ctx.save();
+    ctx.rotate(angle * Math.PI / 180);
+    ctx.fillRect(43, -5, 46, 10);
+    ctx.fillRect(96, -3, 20, 6);
+    ctx.restore();
+  }
+  ctx.restore();
   ctx.fillStyle = '#ffe27a'; ctx.fillRect(745, 48, 62, 62);
   ctx.fillStyle = '#fff2a3'; ctx.fillRect(755, 58, 42, 42);
   drawCloud(165, 54, 18); drawCloud(430, 100, 14); drawCloud(690, 170, 12);
