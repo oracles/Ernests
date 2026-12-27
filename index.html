@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A pixel-style browser arcade game in Russian. The player sets angle and power to shoot a stream into a toilet target, then fights a dragon toilet boss within a one-minute countdown shown on a tower clock.">
 <style>
   :root { color-scheme: light; }
-  body { margin: 0; padding: 10px 12px 22px; text-align: center; color: #293821; font-family: "Courier New", monospace; font-weight: 700; background: #87c9ff; }
+  body { margin: 0; padding: 10px 12px 22px; text-align: center; color: #293821; font-family: "Courier New", monospace; font-weight: 700; background: linear-gradient(#4d91c8, #b9e4f4); }
   h1 { margin: 8px 0 6px; color: #fff3b0; font-size: clamp(24px, 5vw, 40px); letter-spacing: 2px; text-shadow: 3px 3px #60422c, 5px 5px #3a2b20; }
   #info { width: min(880px, 96vw); box-sizing: border-box; margin: 8px auto; padding: 9px 12px; color: #f7f0d7; background: #42382d; border: 4px solid #6f5637; box-shadow: 0 5px #2c261f; font-size: clamp(14px, 2.7vw, 20px); }
   canvas { display: block; width: min(900px, 96vw); height: auto; margin: 12px auto; border: 8px solid #4b3424; background: #83caff; box-shadow: 0 7px #30241b; image-rendering: pixelated; }
@@ -73,11 +73,13 @@ let timeLimit = PRE_BOSS_TIME_LIMIT;
 let timeLeft = PRE_BOSS_TIME_LIMIT;
 let gameOver = false;
 let nextShotTimer = 0;
-const rain = Array.from({ length: 180 }, () => ({
+const snow = Array.from({ length: 180 }, () => ({
   x: Math.random() * W, y: Math.random() * GROUND,
-  speed: 420 + Math.random() * 220
+  speed: 28 + Math.random() * 38,
+  drift: 8 + Math.random() * 14
 }));
 let lastFrame = 0;
+let level = 1;
 
 const heroImage = new Image();
 heroImage.onload = draw;
@@ -88,75 +90,6 @@ const powerEl = document.getElementById('power');
 angleEl.oninput = () => { av.textContent = angleEl.value; draw(); };
 powerEl.oninput = () => { pv.textContent = powerEl.value; draw(); };
 
-let audioContext = null;
-let hissSource = null;
-let hissGain = null;
-
-function getAudioContext() {
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) return null;
-  if (!audioContext) audioContext = new AudioContextClass();
-  if (audioContext.state === 'suspended') audioContext.resume();
-  return audioContext;
-}
-
-function makeNoiseBuffer(audio, seconds) {
-  const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * seconds), audio.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  return buffer;
-}
-
-function startPssss() {
-  const audio = getAudioContext();
-  if (!audio || hissSource) return;
-  hissSource = audio.createBufferSource();
-  hissSource.buffer = makeNoiseBuffer(audio, 1);
-  hissSource.loop = true;
-  const high = audio.createBiquadFilter();
-  high.type = 'highpass'; high.frequency.value = 650;
-  const soft = audio.createBiquadFilter();
-  soft.type = 'lowpass'; soft.frequency.value = 3600;
-  hissGain = audio.createGain();
-  hissGain.gain.setValueAtTime(0.0001, audio.currentTime);
-  hissGain.gain.exponentialRampToValueAtTime(0.045, audio.currentTime + 0.08);
-  hissSource.connect(high).connect(soft).connect(hissGain).connect(audio.destination);
-  hissSource.onended = () => { hissSource = null; hissGain = null; };
-  hissSource.start();
-}
-
-function stopPssss() {
-  if (!hissSource || !hissGain) return;
-  const now = audioContext.currentTime;
-  hissGain.gain.cancelScheduledValues(now);
-  hissGain.gain.setTargetAtTime(0.0001, now, 0.06);
-  hissSource.stop(now + 0.25);
-}
-
-function playPluh() {
-  const audio = getAudioContext();
-  if (!audio) return;
-  const now = audio.currentTime;
-  const thump = audio.createOscillator();
-  const thumpGain = audio.createGain();
-  thump.type = 'sine';
-  thump.frequency.setValueAtTime(185, now);
-  thump.frequency.exponentialRampToValueAtTime(58, now + 0.16);
-  thumpGain.gain.setValueAtTime(0.18, now);
-  thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-  thump.connect(thumpGain).connect(audio.destination);
-  thump.start(now); thump.stop(now + 0.21);
-
-  const splash = audio.createBufferSource();
-  const filter = audio.createBiquadFilter();
-  const splashGain = audio.createGain();
-  splash.buffer = makeNoiseBuffer(audio, 0.1);
-  filter.type = 'lowpass'; filter.frequency.value = 950;
-  splashGain.gain.setValueAtTime(0.11, now);
-  splashGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-  splash.connect(filter).connect(splashGain).connect(audio.destination);
-  splash.start(now); splash.stop(now + 0.12);
-}
 
 function newToilet() {
   toilet.x = 350 + Math.random() * 450;
@@ -171,8 +104,28 @@ function launch() {
   running = true;
   t0 = performance.now();
   msg.textContent = score >= BOSS_SCORE && !bossDefeated ? 'Атака на эндер-босса!' : 'Полетел...';
-  startPssss();
   requestAnimationFrame(step);
+}
+
+function enterSecondLevel() {
+  level = 2;
+  score = BOSS_SCORE;
+  bossHp = 5;
+  bossDefeated = false;
+  drops = [];
+  running = false;
+  hit = false;
+  gameOver = false;
+  timeLimit = BOSS_TIME_LIMIT;
+  timeLeft = timeLimit;
+  deadline = performance.now() + timeLimit * 1000;
+  document.getElementById('score').textContent = score;
+  document.getElementById('bossHp').textContent = bossHp;
+  document.getElementById('bossStatus').hidden = false;
+  document.getElementById('fire').textContent = 'Пуск';
+  msg.textContent = 'Второй уровень: сразись с эндер-драконом!';
+  newToilet();
+  draw();
 }
 
 function pos(t, a, v) {
@@ -193,8 +146,6 @@ function step(now) {
   const rimY = GROUND - 55;
   if (!hit && p.y >= rimY && p.x >= toilet.x && p.x <= toilet.x + toilet.w) {
     hit = true;
-    stopPssss();
-    playPluh();
     const bossWasActive = score >= BOSS_SCORE && !bossDefeated;
     score++;
     document.getElementById('score').textContent = score;
@@ -224,7 +175,6 @@ function step(now) {
 
   // ????? ?? ?????
   if (p.y >= GROUND) {
-    stopPssss();
     msg.textContent = 'Мимо! Пролетел на ' + Math.round(p.x - SHOT_X) + ' пикселей.';
     drops.push({ x: p.x, y: GROUND });
     running = false;
@@ -250,13 +200,13 @@ function endGame() {
   running = false;
   drops = [];
   clearTimeout(nextShotTimer);
-  stopPssss();
   msg.textContent = 'GAME OVER! Время вышло.';
   document.getElementById('fire').textContent = 'Заново';
 }
 
 function restart() {
   clearTimeout(nextShotTimer);
+  level = 1;
   score = 0; bossHp = 5; bossDefeated = false;
   drops = []; running = false; hit = false; gameOver = false;
   deadline = 0; timeLimit = PRE_BOSS_TIME_LIMIT; timeLeft = PRE_BOSS_TIME_LIMIT;
@@ -300,21 +250,19 @@ function drawClock() {
   ctx.restore();
 }
 
-function drawRain() {
-  ctx.strokeStyle = 'rgba(160,205,255,0.7)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (const d of rain) { ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3, d.y + 13); }
-  ctx.stroke();
+function drawSnow() {
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  for (const d of snow) ctx.fillRect(Math.round(d.x), Math.round(d.y), 3, 3);
 }
 
 function tick(now) {
   const dt = Math.min(0.05, (now - (lastFrame || now)) / 1000);
   lastFrame = now;
-  for (const d of rain) {
+  for (const d of snow) {
     d.y += d.speed * dt;
-    d.x -= d.speed * 0.23 * dt;
+    d.x += d.drift * dt;
     if (d.y > GROUND - 13) { d.y = -13; d.x = Math.random() * (W + 100); }
+    if (d.x > W + 10) d.x = -10;
   }
   updateTime();
   draw();
@@ -450,15 +398,34 @@ function drawAim() {
 function draw() {
   ctx.clearRect(0, 0, W, H);
   ctx.imageSmoothingEnabled = false;
-  // Bright sky with block clouds and a square sun
-  ctx.fillStyle = gameOver ? '#7fa6c4' : '#83caff'; ctx.fillRect(0, 0, W, H);
+  // Winter sky with snow clouds and a square sun.
+  ctx.fillStyle = gameOver ? '#668da9' : '#78b6d8'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#ffe27a'; ctx.fillRect(745, 48, 62, 62);
   ctx.fillStyle = '#fff2a3'; ctx.fillRect(755, 58, 42, 42);
   drawCloud(165, 54, 18); drawCloud(430, 100, 14); drawCloud(690, 170, 12);
+  ctx.fillStyle = '#f4fbff';
+  ctx.fillRect(0, GROUND - 2, W, 20);
+  ctx.fillStyle = '#d8eef8';
+  ctx.fillRect(0, GROUND + 10, W, 8);
+  // Pixel Christmas trees.
+  function drawChristmasTree(x, baseY) {
+    ctx.fillStyle = '#5d3a28'; ctx.fillRect(x + 14, baseY - 28, 12, 28);
+    ctx.fillStyle = '#2f7d45';
+    ctx.fillRect(x + 2, baseY - 46, 36, 10);
+    ctx.fillRect(x - 6, baseY - 36, 52, 10);
+    ctx.fillRect(x + 8, baseY - 58, 24, 12);
+    ctx.fillRect(x + 14, baseY - 68, 12, 12);
+    ctx.fillStyle = '#ffe27a';
+    ctx.fillRect(x + 17, baseY - 52, 6, 6);
+    ctx.fillRect(x + 7, baseY - 35, 6, 6);
+    ctx.fillRect(x + 28, baseY - 30, 6, 6);
+  }
+  drawChristmasTree(280, GROUND);
+  drawChristmasTree(840, GROUND);
   // Layered grass and dirt blocks
-  ctx.fillStyle = '#754b2d'; ctx.fillRect(0, GROUND, W, H - GROUND);
-  ctx.fillStyle = '#62ad42'; ctx.fillRect(0, GROUND, W, 18);
-  ctx.fillStyle = '#83cf4d'; ctx.fillRect(0, GROUND, W, 7);
+  ctx.fillStyle = '#754b2d'; ctx.fillRect(0, GROUND + 18, W, H - GROUND - 18);
+  ctx.fillStyle = '#62ad42'; ctx.fillRect(0, GROUND + 18, W, 18);
+  ctx.fillStyle = '#83cf4d'; ctx.fillRect(0, GROUND + 18, W, 7);
   const tile = 34;
   for (let tx = 0; tx < W; tx += tile) {
     ctx.fillStyle = ((tx / tile) % 2 === 0) ? '#6d452b' : '#7b5030';
@@ -486,11 +453,20 @@ function draw() {
     ctx.font = 'bold 90px "Courier New", monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('GAME OVER', W / 2, H / 2);
-    drawRain();
+    drawSnow();
     ctx.restore();
+  } else {
+    drawSnow();
   }
 }
 document.getElementById('fire').onclick = launch;
+cv.addEventListener('click', (event) => {
+  if (level !== 1) return;
+  const rect = cv.getBoundingClientRect();
+  const x = (event.clientX - rect.left) * W / rect.width;
+  const y = (event.clientY - rect.top) * H / rect.height;
+  if (x >= 745 && x <= 807 && y >= 48 && y <= 110) enterSecondLevel();
+});
 newToilet();
 draw();
 requestAnimationFrame(tick);
